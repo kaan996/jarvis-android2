@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>JARVIS Mobile</title>
+<style>
+  :root {
+    --accent: #38b6ff;
+    --accent-rgb: 56, 182, 255;
+    --bg: #050a14;
+    --surface: rgba(11, 18, 30, 0.88);
+    --border: rgba(255, 255, 255, 0.1);
+    --text: #eef4ff;
+    --muted: #7f91ac;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
+    background-size: 28px 28px;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 18px 16px 8px;
+    z-index: 10;
+  }
+
+  .top-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    user-select: none;
+  }
+
+  .clock-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .clock {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .weather {
+    font-size: 13px;
+    color: #d7e7ff;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .date-text {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.4px;
+  }
+
+  .top-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .icon-pill {
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: #e6f0ff;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: 0.2s;
+  }
+
+  .icon-pill.pc-mode {
+    border-color: rgba(var(--accent-rgb), 0.55);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.16);
+  }
+
+  .icon-pill.phone-mode {
+    border-color: rgba(46, 229, 157, 0.55);
+    color: #2ee59d;
+    box-shadow: 0 0 12px rgba(46, 229, 157, 0.16);
+  }
+
+  .icon-only {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .center-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 20px;
+    min-height: 0;
+    gap: 6px;
+  }
+
+  .orb-wrap {
+    position: relative;
+    width: 300px;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  #orbCanvas {
+    width: 300px;
+    height: 300px;
+    display: block;
+  }
+
+  .orb-label {
+    position: absolute;
+    text-align: center;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .orb-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 5px;
+    color: #fff;
+    text-shadow: 0 0 16px rgba(var(--accent-rgb), 0.65);
+  }
+
+  .orb-status {
+    margin-top: 6px;
+    font-size: 10px;
+    letter-spacing: 2.6px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  #waveCanvas {
+    width: 210px;
+    height: 26px;
+    margin-top: -6px;
+    opacity: 0.9;
+    pointer-events: none;
+  }
+
+  .transcript {
+    width: 100%;
+    max-width: 380px;
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+    max-height: 140px;
+    overflow-y: auto;
+    padding: 4px 6px;
+  }
+
+  .transcript::-webkit-scrollbar { display: none; }
+
+  .t-line {
+    font-size: 13px;
+    line-height: 1.45;
+    color: rgba(238, 244, 255, 0.35);
+    word-wrap: break-word;
+  }
+
+  .t-line.prev { color: rgba(238, 244, 255, 0.45); font-size: 13px; }
+  .t-line.user { color: rgba(var(--accent-rgb), 0.8); font-size: 13px; }
+  .t-line.latest { color: #ffffff; font-size: 14px; font-weight: 500; }
+
+  .bottom-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
+    z-index: 15;
+  }
+
+  .input-wrap {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    gap: 6px;
+    backdrop-filter: blur(12px);
+  }
+
+  .bar-mini-btn {
+    width: 34px;
+    height: 34px;
+    border: none;
+    background: transparent;
+    color: #9db2cf;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .bar-mini-btn:active { background: rgba(255, 255, 255, 0.08); }
+
+  #msgInput {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 14px;
+    outline: none;
+  }
+
+  #msgInput::placeholder { color: rgba(127, 145, 172, 0.8); }
+
+  .circle-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: #dce8fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: 0.18s;
+  }
+
+  .circle-btn.mic {
+    background: var(--accent);
+    color: #03101d;
+    border: none;
+    box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.42);
+  }
+
+  .circle-btn.mic.recording {
+    background: #ff5252;
+    color: #fff;
+    box-shadow: 0 0 20px rgba(255, 82, 82, 0.6);
+  }
+
+  .cam-modal {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+  }
+  .cam-modal.open { display: flex; }
+  .cam-modal video { flex: 1; width: 100%; object-fit: cover; }
+  .cam-actions {
+    position: absolute;
+    bottom: 24px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    z-index: 50;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    backdrop-filter: blur(4px);
+  }
+  .modal-bg.open { display: flex; }
+  .modal-card {
+    width: 100%;
+    max-width: 360px;
+    background: #091220;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .modal-title { font-size: 13px; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; font-weight: 700; }
+  .field label { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+  .field input {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border);
+    color: #fff;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    outline: none;
+  }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .btn-soft { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 12px; cursor: pointer; }
+  .btn-main { background: var(--accent); border: none; color: #04111d; padding: 9px 18px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <div class="top-left">
+      <div class="clock-row">
+        <div class="clock" id="clockText">--:--</div>
+        <div class="weather"><span id="wIcon">🌤️</span><span id="wTemp">--°</span></div>
+      </div>
+      <div class="date-text" id="dateText">---</div>
+    </div>
+
+    <div class="top-right">
+      <button class="icon-pill pc-mode" id="btnMode" onclick="toggleMode()" title="Kontrol Modunu Değiştir">
+        <span id="modeIcon">💻</span>
+        <span id="modeText">PC</span>
+      </button>
+      <button class="icon-pill icon-only" onclick="openSettings()" title="Ayarlar">⚙️</button>
+    </div>
+  </header>
+
+  <main class="center-stage">
+    <div class="orb-wrap" onclick="stopSpeaking()" title="Konuşmayı susturmak için dokun">
+      <canvas id="orbCanvas" width="340" height="340"></canvas>
+      <div class="orb-label">
+        <div class="orb-title">JARVIS</div>
+        <div class="orb-status" id="statusLabel">HAZIR</div>
+      </div>
+    </div>
+    <canvas id="waveCanvas" width="210" height="26"></canvas>
+
+    <div class="transcript" id="transcript">
+      <div class="t-line latest">Sistem hazır, emrindeyim.</div>
+    </div>
+  </main>
+
+  <footer class="bottom-bar">
+    <div class="input-wrap">
+      <button class="bar-mini-btn" onclick="document.getElementById('fileInput').click()" title="Fotoğraf Yükle">🖼️</button>
+      <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handlePhoto(this)" />
+      <input id="msgInput" placeholder="Yaz..." onkeydown="if(event.key==='Enter') sendMessage()" />
+      <button class="bar-mini-btn" onclick="openCamera()" title="Kamerayı Aç">📷</button>
+    </div>
+    <button class="circle-btn mic" id="btnMic" onclick="toggleMic()" title="Bas-Konuş">🎤</button>
+  </footer>
+
+  <div class="cam-modal" id="camModal">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <canvas id="camSnap" style="display:none"></canvas>
+    <div class="cam-actions">
+      <button class="btn-soft" onclick="closeCamera()">Kapat</button>
+      <button class="btn-main" onclick="captureAndAnalyze()">Çek & İncele</button>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettings()">
+    <div class="modal-card">
+      <div class="modal-title">Ayarlar</div>
+      <div class="field">
+        <label>PC Köprü Adresi (Örn: http://192.168.1.15:8765)</label>
+        <input id="setPcUrl" placeholder="http://192.168.1.XX:8765" />
+      </div>
+      <div class="field">
+        <label>Köprü Token</label>
+        <input id="setToken" placeholder="jarvis123" />
+      </div>
+      <div class="field">
+        <label>Gemini API Key (Telefon Modu İçin)</label>
+        <input id="setGeminiKey" type="password" placeholder="AIza..." />
+      </div>
+      <div class="field">
+        <label>Şehir (Hava Durumu)</label>
+        <input id="setCity" placeholder="İstanbul" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn-soft" onclick="closeSettings()">Kapat</button>
+        <button class="btn-main" onclick="saveSettings()">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const STORE_KEY = "jarvis_mobile_cfg_v1";
+  let cfg = Object.assign({
+    pcUrl: "http://192.168.1.10:8765",
+    token: "jarvis123",
+    geminiKey: "",
+    city: "İstanbul",
+    mode: "pc"
+  }, JSON.parse(localStorage.getItem(STORE_KEY) || "{}"));
+
+  let state = "idle";
+  let messages = [{ role: "ai", text: "Sistem hazır, emrindeyim." }];
+  let camStream = null;
+  let recognition = null;
+  let isRecording = false;
+
+  function updateClock() {
+    const d = new Date();
+    document.getElementById("clockText").textContent =
+      String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    const days = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+    const months = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+    document.getElementById("dateText").textContent =
+      `${d.getDate()} ${months[d.getMonth()]} ${days[d.getDay()]} ${d.getFullYear()}`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  async function loadWeather() {
+    try {
+      const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=41.01&longitude=28.97&current=temperature_2m,weather_code&timezone=auto");
+      const d = await r.json();
+      const temp = Math.round(d.current.temperature_2m);
+      const code = d.current.weather_code;
+      const icon = code === 0 ? "☀️" : code < 3 ? "🌤️" : code < 50 ? "☁️" : code < 80 ? "🌧️" : "⛈️";
+      document.getElementById("wTemp").textContent = temp + "°";
+      document.getElementById("wIcon").textContent = icon;
+    } catch (_) {}
+  }
+  loadWeather();
+
+  function renderMode() {
+    const btn = document.getElementById("btnMode");
+    const ic = document.getElementById("modeIcon");
+    const tx = document.getElementById("modeText");
+    if (cfg.mode === "pc") {
+      btn.className = "icon-pill pc-mode";
+      ic.textContent = "💻";
+      tx.textContent = "PC";
+    } else {
+      btn.className = "icon-pill phone-mode";
+      ic.textContent = "📱";
+      tx.textContent = "Telefon";
+    }
+  }
+  function toggleMode() {
+    cfg.mode = cfg.mode === "pc" ? "phone" : "pc";
+    localStorage.setItem(STORE_KEY, JSON.stringify(cfg));
+    renderMode();
+    pushMsg("ai", cfg.mode === "pc" ? "Bilgisayar kontrol moduna geçildi." : "Telefon kontrol moduna geçildi.");
+  }
+  renderMode();
+
+  function pushMsg(role, text) {
+    messages.push({ role, text });
+    if (messages.length > 4) messages = messages.slice(-4);
+    const box = document.getElementById("transcript");
+    box.innerHTML = messages.map((m, i) => {
+      const isLast = i === messages.length - 1;
+      const cls = isLast ? (m.role === "user" ? "t-line user" : "t-line latest")
+                         : (m.role === "user" ? "t-line user" : "t-line prev");
+      return `<div class="${cls}">${escapeHtml(m.text)}</div>`;
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  function setState(s, label) {
+    state = s;
+    const el = document.getElementById("statusLabel");
+    el.textContent = label || (s === "listening" ? "DİNLİYOR" : s === "thinking" ? "DÜŞÜNÜYOR" : s === "speaking" ? "KONUŞUYOR" : "HAZIR");
+    el.style.color = s === "listening" ? "#ff6b6b" : s === "thinking" ? "#ffc43d" : s === "speaking" ? "#2ee59d" : "#7f91ac";
+  }
+
+  const orbCanvas = document.getElementById("orbCanvas");
+  const ctx = orbCanvas.getContext("2d");
+  const waveCanvas = document.getElementById("waveCanvas");
+  const wCtx = waveCanvas.getContext("2d");
+  const W = 340, H = 340, CX = 170, CY = 170;
+  let t = 0;
+
+  const dots = Array.from({ length: 42 }, (_, i) => ({
+    angle: (Math.PI * 2 * i) / 42 + Math.random() * 0.2,
+    radius: 102 + Math.random() * 34,
+    speed: (Math.random() * 0.004 + 0.0015) * (Math.random() > 0.5 ? 1 : -1),
+    size: Math.random() * 1.9 + 0.7,
+    alpha: Math.random() * 0.55 + 0.2,
+  }));
+
+  function activeRgb() {
+    if (state === "listening") return "255, 91, 91";
+    if (state === "speaking") return "46, 229, 157";
+    if (state === "thinking") return "255, 196, 61";
+    return "56, 182, 255";
+  }
+
+  function animateOrb() {
+    const dynamic = state !== "idle";
+    t += state === "thinking" ? 0.06 : state === "speaking" ? 0.042 : state === "listening" ? 0.05 : 0.014;
+    ctx.clearRect(0, 0, W, H);
+    const pulse = Math.sin(t * 2.3) * (dynamic ? 5.2 : 2.2);
+    const rgb = activeRgb();
+
+    const glow = ctx.createRadialGradient(CX, CY, 34, CX, CY, 138);
+    glow.addColorStop(0, `rgba(${rgb}, 0.24)`);
+    glow.addColorStop(0.55, `rgba(${rgb}, 0.07)`);
+    glow.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(CX, CY, 138, 0, Math.PI * 2); ctx.fill();
+
+    ctx.beginPath(); ctx.arc(CX, CY, 68 + pulse * 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(8, 13, 24, 0.94)"; ctx.fill();
+
+    ctx.beginPath(); ctx.arc(CX, CY, 68 + pulse * 0.4, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(${rgb}, 0.85)`; ctx.lineWidth = 2.2; ctx.stroke();
+
+    for (let i = 0; i < 3; i++) {
+      ctx.save();
+      ctx.translate(CX, CY);
+      ctx.rotate(t * (i % 2 === 0 ? 1 : -0.75) + i * 2.1);
+      ctx.beginPath();
+      ctx.arc(0, 0, 79 + i * 9 + pulse * 0.5, 0, Math.PI * (0.45 + i * 0.12));
+      ctx.strokeStyle = i === 1 ? `rgba(${rgb}, 0.92)` : `rgba(${rgb}, 0.48)`;
+      ctx.lineWidth = i === 1 ? 2.4 : 1.3;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(CX, CY);
+    ctx.rotate(-t * 0.2);
+    ctx.setLineDash([4, 8]);
+    ctx.beginPath(); ctx.arc(0, 0, 118, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(${rgb}, 0.24)`; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+
+    for (const d of dots) {
+      d.angle += d.speed * (dynamic ? 2.6 : 1);
+      const x = CX + Math.cos(d.angle) * (d.radius + pulse * 0.6);
+      const y = CY + Math.sin(d.angle) * (d.radius + pulse * 0.6);
+      ctx.beginPath(); ctx.arc(x, y, d.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${rgb}, ${dynamic ? Math.min(1, d.alpha + 0.35) : d.alpha})`;
+      ctx.fill();
+    }
+
+    wCtx.clearRect(0, 0, 210, 26);
+    wCtx.beginPath();
+    wCtx.strokeStyle = `rgba(${rgb}, ${dynamic ? 0.95 : 0.55})`;
+    wCtx.lineWidth = 2;
+    const amp = state === "speaking" ? 10 : state === "listening" ? 9 : state === "thinking" ? 6 : 2.3;
+    for (let x = 0; x <= 210; x += 4) {
+      const env = Math.sin((x / 210) * Math.PI);
+      const y = 13 + Math.sin(x * 0.08 + t * 5) * amp * env;
+      if (x === 0) wCtx.moveTo(x, y);
+      else wCtx.lineTo(x, y);
+    }
+    wCtx.stroke();
+
+    requestAnimationFrame(animateOrb);
+  }
+  animateOrb();
+
+  function speak(text) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "tr-TR";
+    u.onstart = () => setState("speaking");
+    u.onend = () => setState("idle");
+    window.speechSynthesis.speak(u);
+  }
+
+  function stopSpeaking() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (cfg.mode === "pc" && cfg.pcUrl) {
+      fetch(`${cfg.pcUrl}/stop?token=${encodeURIComponent(cfg.token)}`, { method: "POST" }).catch(() => {});
+    }
+    setState("idle");
+  }
+
+  async function sendMessage(overrideText) {
+    const inp = document.getElementById("msgInput");
+    const text = (overrideText !== undefined ? overrideText : inp.value).trim();
+    if (!text) return;
+    if (overrideText === undefined) inp.value = "";
+
+    pushMsg("user", text);
+    setState("thinking");
+
+    if (cfg.mode === "pc") {
+      try {
+        const r = await fetch(`${cfg.pcUrl}/ask?token=${encodeURIComponent(cfg.token)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        const d = await r.json();
+        const reply = d.reply || d.error || "PC yanıt vermedi.";
+        pushMsg("ai", reply);
+        setState("idle");
+      } catch (e) {
+        pushMsg("ai", "PC köprüsüne ulaşılamadı. Ayarlardan IP'yi kontrol et.");
+        setState("idle");
+      }
+      return;
+    }
+
+    if (window.AndroidBridge && window.AndroidBridge.handleCommand) {
+      const handled = window.AndroidBridge.handleCommand(text);
+      if (handled) {
+        pushMsg("ai", handled);
+        speak(handled);
+        return;
+      }
+    }
+
+    if (!cfg.geminiKey) {
+      pushMsg("ai", "Telefon modu için Ayarlar'dan Gemini API Key eklemen lazım.");
+      setState("idle");
+      return;
+    }
+
+    try {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `Sen JARVIS'sin. Türkçe, kısa ve zeki cevap ver. Emoji kullanma.\nKullanıcı: ${text}` }] }]
+          })
+        }
+      );
+      const d = await r.json();
+      const reply = d.candidates?.[0]?.content?.parts?.[0]?.text || "Cevap alınamadı.";
+      pushMsg("ai", reply);
+      speak(reply);
+    } catch (e) {
+      pushMsg("ai", "İnternet/API hatası: " + e.message);
+      setState("idle");
+    }
+  }
+
+  function toggleMic() {
+    const btn = document.getElementById("btnMic");
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      pushMsg("ai", "Bu tarayıcı ses tanımayı desteklemiyor.");
+      return;
+    }
+    if (isRecording && recognition) {
+      recognition.stop();
+      return;
+    }
+    recognition = new SR();
+    recognition.lang = "tr-TR";
+    recognition.interimResults = false;
+    recognition.onstart = () => {
+      isRecording = true;
+      btn.classList.add("recording");
+      setState("listening");
+    };
+    recognition.onresult = (e) => {
+      const text = e.results[0][0].transcript;
+      if (text) sendMessage(text);
+    };
+    recognition.onerror = () => setState("idle");
+    recognition.onend = () => {
+      isRecording = false;
+      btn.classList.remove("recording");
+      if (state === "listening") setState("idle");
+    };
+    recognition.start();
+  }
+
+  function handlePhoto(input) {
+    const file = input.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => analyzeImage(reader.result.split(",")[1], file.type || "image/jpeg");
+    reader.readAsDataURL(file);
+    input.value = "";
+  }
+
+  async function openCamera() {
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      document.getElementById("camVideo").srcObject = camStream;
+      document.getElementById("camModal").classList.add("open");
+    } catch (e) {
+      pushMsg("ai", "Kamera izni verilmedi.");
+    }
+  }
+
+  function closeCamera() {
+    if (camStream) camStream.getTracks().forEach(tr => tr.stop());
+    camStream = null;
+    document.getElementById("camModal").classList.remove("open");
+  }
+
+  function captureAndAnalyze() {
+    const v = document.getElementById("camVideo");
+    const c = document.getElementById("camSnap");
+    c.width = v.videoWidth || 640;
+    c.height = v.videoHeight || 480;
+    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    const b64 = c.toDataURL("image/jpeg", 0.78).split(",")[1];
+    closeCamera();
+    analyzeImage(b64, "image/jpeg");
+  }
+
+  async function analyzeImage(base64Data, mimeType) {
+    pushMsg("user", "Görsel gönderildi");
+    setState("thinking", "GÖRSEL İNCELENİYOR");
+    if (!cfg.geminiKey) {
+      pushMsg("ai", "Görsel inceleme için Ayarlar'dan Gemini API Key girmen gerekiyor.");
+      setState("idle");
+      return;
+    }
+    try {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { inline_data: { mime_type: mimeType, data: base64Data } },
+                { text: "Bu görselde ne var? Kısa ve net şekilde Türkçe anlat." }
+              ]
+            }]
+          })
+        }
+      );
+      const d = await r.json();
+      const reply = d.candidates?.[0]?.content?.parts?.[0]?.text || "Görsel incelenemedi.";
+      pushMsg("ai", reply);
+      speak(reply);
+    } catch (e) {
+      pushMsg("ai", "Görsel analiz hatası: " + e.message);
+      setState("idle");
+    }
+  }
+
+  function openSettings() {
+    document.getElementById("setPcUrl").value = cfg.pcUrl || "";
+    document.getElementById("setToken").value = cfg.token || "";
+    document.getElementById("setGeminiKey").value = cfg.geminiKey || "";
+    document.getElementById("setCity").value = cfg.city || "İstanbul";
+    document.getElementById("settingsModal").classList.add("open");
+  }
+  function closeSettings() { document.getElementById("settingsModal").classList.remove("open"); }
+  function saveSettings() {
+    cfg.pcUrl = document.getElementById("setPcUrl").value.trim().replace(/\/$/, "");
+    cfg.token = document.getElementById("setToken").value.trim();
+    cfg.geminiKey = document.getElementById("setGeminiKey").value.trim();
+    cfg.city = document.getElementById("setCity").value.trim() || "İstanbul";
+    localStorage.setItem(STORE_KEY, JSON.stringify(cfg));
+    closeSettings();
+    pushMsg("ai", "Ayarlar kaydedildi.");
+  }
+</script>
+</body>
+</html>
